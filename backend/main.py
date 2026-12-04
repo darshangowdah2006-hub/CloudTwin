@@ -20,7 +20,6 @@ DB_CONFIG = {
     "ssl_verify_cert": True,
 }
 
-# Keep enough history for Analytics.
 MAX_LOG_RECORDS = 1000
 FETCH_LOG_RECORDS = 500
 
@@ -33,52 +32,55 @@ def initialize_database():
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS servers (
-            id INT PRIMARY KEY,
-            name VARCHAR(100) NOT NULL,
-            cpu INT NOT NULL DEFAULT 0,
-            ram INT NOT NULL DEFAULT 0,
-            status ENUM('Online', 'Offline') NOT NULL DEFAULT 'Online',
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                ON UPDATE CURRENT_TIMESTAMP
-        )
-    """)
+    try:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS servers (
+                id INT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                cpu INT NOT NULL DEFAULT 0,
+                ram INT NOT NULL DEFAULT 0,
+                status ENUM('Online', 'Offline') NOT NULL DEFAULT 'Online',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    ON UPDATE CURRENT_TIMESTAMP
+            )
+        """)
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS logs (
-            id BIGINT AUTO_INCREMENT PRIMARY KEY,
-            message VARCHAR(255) NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS logs (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                message VARCHAR(255) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
 
-    cursor.execute("SELECT COUNT(*) FROM servers")
+        cursor.execute("SELECT COUNT(*) FROM servers")
 
-    if cursor.fetchone()[0] == 0:
-        cursor.executemany(
-            """
-            INSERT INTO servers (id, name, cpu, ram, status)
-            VALUES (%s, %s, %s, %s, %s)
-            """,
-            [
-                (1, "Web Server", 32, 45, "Online"),
-                (2, "Database Server", 48, 62, "Online"),
-                (3, "Application Server", 21, 38, "Online"),
-            ],
-        )
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany(
+                """
+                INSERT INTO servers (id, name, cpu, ram, status)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                [
+                    (1, "Web Server", 32, 45, "Online"),
+                    (2, "Database Server", 48, 62, "Online"),
+                    (3, "Application Server", 21, 38, "Online"),
+                ],
+            )
 
-    cursor.execute("SELECT COUNT(*) FROM logs")
+        cursor.execute("SELECT COUNT(*) FROM logs")
 
-    if cursor.fetchone()[0] == 0:
-        cursor.execute(
-            "INSERT INTO logs (message) VALUES (%s)",
-            ("CloudTwin MySQL database initialized.",),
-        )
+        if cursor.fetchone()[0] == 0:
+            cursor.execute(
+                "INSERT INTO logs (message) VALUES (%s)",
+                ("CloudTwin MySQL database initialized.",),
+            )
 
-    connection.commit()
-    cursor.close()
-    connection.close()
+        connection.commit()
+
+    finally:
+        cursor.close()
+        connection.close()
 
 
 def add_log(message: str):
@@ -91,7 +93,6 @@ def add_log(message: str):
             (message,),
         )
 
-        # Retain the latest 1,000 records.
         cursor.execute("""
             DELETE FROM logs
             WHERE id NOT IN (
@@ -121,7 +122,6 @@ def fetch_servers():
             FROM servers
             ORDER BY id
         """)
-
         return cursor.fetchall()
 
     finally:
@@ -134,7 +134,6 @@ def fetch_logs():
     cursor = connection.cursor()
 
     try:
-        # Retrieve more than the latest six events.
         cursor.execute("""
             SELECT message
             FROM logs
@@ -196,15 +195,21 @@ app = FastAPI(
     description="Cloud Infrastructure Digital Twin Simulator with MySQL storage",
     version="3.0",
     lifespan=lifespan,
+    telemetry={
+        "logs": False,
+        "tracing": False,
+        "metrics": False,
+    },
 )
+
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "https://cloudtwin.netlify.app",
-],
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://cloudtwin.netlify.app",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -351,7 +356,6 @@ def stop_server(server_id: int):
         add_log(
             "Automatic load balancing: Workload redistributed."
         )
-
     else:
         add_log(
             "WARNING: No available servers for workload redistribution."
