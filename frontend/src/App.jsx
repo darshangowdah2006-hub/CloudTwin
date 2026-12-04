@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import Analytics from "./pages/Analytics";
 import Administration from "./pages/Administration";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://cloudtwin-6xkq.onrender.com";
 
 async function apiRequest(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, options);

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://cloudtwin-6xkq.onrender.com";
 
 const COLORS = ["#20d9f4", "#a78bfa", "#35dfa7"];
 
