@@ -16,6 +16,8 @@ DB_CONFIG = {
     "user": os.getenv("DB_USER", "root"),
     "password": os.getenv("DB_PASSWORD", ""),
     "database": os.getenv("DB_NAME", "cloudtwin_db"),
+    "ssl_ca": os.getenv("DB_SSL_CA", "isrgrootx1.pem"),
+    "ssl_verify_cert": True,
 }
 
 # Keep enough history for Analytics.
