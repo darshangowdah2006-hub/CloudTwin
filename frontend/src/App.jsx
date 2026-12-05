@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import Analytics from "./pages/Analytics";
 import Administration from "./pages/Administration";
@@ -43,15 +44,17 @@ export default function App() {
 
   const avgCPU = onlineServers.length
     ? Math.round(
-        onlineServers.reduce((sum, server) => sum + Number(server.cpu || 0), 0) /
-        onlineServers.length
+        onlineServers.reduce(
+          (sum, server) => sum + Number(server.cpu || 0), 0
+        ) / onlineServers.length
       )
     : 0;
 
   const avgRAM = onlineServers.length
     ? Math.round(
-        onlineServers.reduce((sum, server) => sum + Number(server.ram || 0), 0) /
-        onlineServers.length
+        onlineServers.reduce(
+          (sum, server) => sum + Number(server.ram || 0), 0
+        ) / onlineServers.length
       )
     : 0;
 
@@ -72,11 +75,18 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let updating = false;
 
     const updateDashboard = async (runSimulation = false) => {
+      if (updating) return;
+
+      updating = true;
+
       try {
         if (runSimulation) {
-          await apiRequest("/simulate", { method: "POST" });
+          await apiRequest("/simulate", {
+            method: "POST"
+          });
         }
 
         const data = await getDashboardData();
@@ -94,14 +104,19 @@ export default function App() {
           setError(err.message);
           setLoading(false);
         }
+      } finally {
+        updating = false;
       }
     };
 
+    // Load existing data when the dashboard opens.
     updateDashboard(false);
 
+    // Automatically simulate new CPU and RAM values every 10 seconds.
     const interval = setInterval(() => {
-  updateDashboard(false);
-}, 3000);
+      updateDashboard(true);
+    }, 10000);
+
     return () => {
       active = false;
       clearInterval(interval);
@@ -111,7 +126,9 @@ export default function App() {
   const simulate = async () => {
     try {
       setActionLoading(true);
-      await apiRequest("/simulate", { method: "POST" });
+      await apiRequest("/simulate", {
+        method: "POST"
+      });
       await refreshDashboard();
     } catch (err) {
       setError(err.message);
@@ -123,7 +140,9 @@ export default function App() {
   const stopServer = async (id) => {
     try {
       setActionLoading(true);
-      await apiRequest(`/servers/${id}/stop`, { method: "POST" });
+      await apiRequest(`/servers/${id}/stop`, {
+        method: "POST"
+      });
       await refreshDashboard();
     } catch (err) {
       setError(err.message);
@@ -135,7 +154,9 @@ export default function App() {
   const recoverServer = async (id) => {
     try {
       setActionLoading(true);
-      await apiRequest(`/servers/${id}/recover`, { method: "POST" });
+      await apiRequest(`/servers/${id}/recover`, {
+        method: "POST"
+      });
       await refreshDashboard();
     } catch (err) {
       setError(err.message);
@@ -395,17 +416,25 @@ export default function App() {
         ) : backendStatus === "Disconnected" ? (
           <span className="disconnected">● Python Backend Disconnected</span>
         ) : (
-          <span style={{ color: "#facc15" }}>● Connecting to Python Backend...</span>
+          <span style={{ color: "#facc15" }}>
+            ● Connecting to Python Backend...
+          </span>
         )}
       </div>
 
-      {error && <div className="error-message">Backend Error: {error}</div>}
+      {error && (
+        <div className="error-message">
+          Backend Error: {error}
+        </div>
+      )}
 
       {activePage === "dashboard" && (
         <>
           <div className="status">
             {loading ? (
-              <span style={{ color: "#facc15" }}>Loading server data...</span>
+              <span style={{ color: "#facc15" }}>
+                Loading server data...
+              </span>
             ) : activeServers === 3 ? (
               <span className="online">● System Operational</span>
             ) : activeServers === 0 ? (
@@ -435,7 +464,9 @@ export default function App() {
 
             <div className="card">
               <h3>Active Servers</h3>
-              <div className="value">{activeServers} / {servers.length}</div>
+              <div className="value">
+                {activeServers} / {servers.length}
+              </div>
             </div>
           </div>
 
@@ -456,7 +487,9 @@ export default function App() {
             <h2>Virtual Server Monitoring</h2>
 
             {loading ? (
-              <div className="card">Loading virtual server information...</div>
+              <div className="card">
+                Loading virtual server information...
+              </div>
             ) : (
               <div className="servers">
                 {servers.map(server => (
@@ -469,12 +502,18 @@ export default function App() {
 
                     <p>CPU Usage: {server.cpu}%</p>
                     <div className="bar">
-                      <div className="fill" style={{ width: `${server.cpu}%` }} />
+                      <div
+                        className="fill"
+                        style={{ width: `${server.cpu}%` }}
+                      />
                     </div>
 
                     <p>RAM Usage: {server.ram}%</p>
                     <div className="bar">
-                      <div className="fill" style={{ width: `${server.ram}%` }} />
+                      <div
+                        className="fill"
+                        style={{ width: `${server.ram}%` }}
+                      />
                     </div>
 
                     {server.status === "Online" ? (
@@ -506,11 +545,15 @@ export default function App() {
               {logs.length > 0 ? (
                 logs.map((log, index) => (
                   <div className="log" key={index}>
-                    ● {typeof log === "string" ? log : log.message || JSON.stringify(log)}
+                    ● {typeof log === "string"
+                      ? log
+                      : log.message || JSON.stringify(log)}
                   </div>
                 ))
               ) : (
-                <div className="log">No system events available.</div>
+                <div className="log">
+                  No system events available.
+                </div>
               )}
             </div>
           </section>
@@ -518,8 +561,8 @@ export default function App() {
       )}
 
       {activePage === "analytics" && (
-  <Analytics servers={servers} logs={logs} />
-)}
+        <Analytics servers={servers} logs={logs} />
+      )}
 
       {activePage === "administration" && (
         <Administration
