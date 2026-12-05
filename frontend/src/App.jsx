@@ -100,9 +100,8 @@ export default function App() {
     updateDashboard(false);
 
     const interval = setInterval(() => {
-      updateDashboard(true);
-    }, 3000);
-
+  updateDashboard(false);
+}, 3000);
     return () => {
       active = false;
       clearInterval(interval);
@@ -518,7 +517,9 @@ export default function App() {
         </>
       )}
 
-      {activePage === "analytics" && <Analytics />}
+      {activePage === "analytics" && (
+  <Analytics servers={servers} logs={logs} />
+)}
 
       {activePage === "administration" && (
         <Administration

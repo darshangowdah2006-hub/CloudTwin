@@ -1,72 +1,38 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-const API = "https://cloudtwin-6xkq.onrender.com";
-
 const COLORS = ["#20d9f4", "#a78bfa", "#35dfa7"];
 
-export default function Analytics() {
-  const [servers, setServers] = useState([]);
-  const [logs, setLogs] = useState([]);
+export default function Analytics({ servers = [], logs = [] }) {
   const [history, setHistory] = useState([]);
-  const [error, setError] = useState("");
-
-  async function loadData() {
-    try {
-      const [serverResponse, logResponse] = await Promise.all([
-        fetch(`${API}/servers`),
-        fetch(`${API}/logs`)
-      ]);
-
-      if (!serverResponse.ok || !logResponse.ok) {
-        throw new Error("Backend request failed");
-      }
-
-      const serverData = await serverResponse.json();
-      const logData = await logResponse.json();
-
-      setServers(serverData);
-      setLogs(logData);
-      setError("");
-
-      const onlineServers = serverData.filter(
-        s => s.status === "Online"
-      );
-
-      const cpu = onlineServers.length
-        ? onlineServers.reduce(
-            (sum, s) => sum + Number(s.cpu || 0), 0
-          ) / onlineServers.length
-        : 0;
-
-      const ram = onlineServers.length
-        ? onlineServers.reduce(
-            (sum, s) => sum + Number(s.ram || 0), 0
-          ) / onlineServers.length
-        : 0;
-
-      setHistory(previous => [
-        ...previous.slice(-19),
-        {
-          time: new Date().toLocaleTimeString(),
-          cpu: Math.round(cpu),
-          ram: Math.round(ram)
-        }
-      ]);
-
-    } catch (err) {
-      setError(
-        "Cannot connect to CloudTwin backend. Check that it is running."
-      );
-    }
-  }
 
   useEffect(() => {
-    loadData();
+    const onlineServers = servers.filter(
+      server => server.status === "Online"
+    );
 
-    const interval = setInterval(loadData, 5000);
+    if (onlineServers.length === 0) {
+      return;
+    }
 
-    return () => clearInterval(interval);
-  }, []);
+    const cpu = onlineServers.reduce(
+      (sum, server) => sum + Number(server.cpu || 0),
+      0
+    ) / onlineServers.length;
+
+    const ram = onlineServers.reduce(
+      (sum, server) => sum + Number(server.ram || 0),
+      0
+    ) / onlineServers.length;
+
+    setHistory(previous => [
+      ...previous.slice(-19),
+      {
+        time: new Date().toLocaleTimeString(),
+        cpu: Math.round(cpu),
+        ram: Math.round(ram)
+      }
+    ]);
+  }, [servers]);
 
   const online = servers.filter(
     s => s.status === "Online"
@@ -476,8 +442,6 @@ export default function Analytics() {
           Export CSV Report ↓
         </button>
       </header>
-
-      {error && <div className="ct-alert">{error}</div>}
 
       <section className="ct-grid">
         <div className="ct-card">
